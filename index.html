@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CyberShield — Protokol Keamanan Data</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:      #03010d;
+  --surface: #090620;
+  --surface2:#0f0a2a;
+  --border:  #1a1040;
+  --borderhi:#4a2d9e;
+  --v1:      #6d28d9;
+  --v2:      #4f46e5;
+  --v3:      #2563eb;
+  --accent:  #a855f7;
+  --neon:    #c084fc;
+  --blue:    #60a5fa;
+  --cyan:    #22d3ee;
+  --text:    #ddd8ff;
+  --muted:   #5e5a8a;
+  --success: #22d3ee;
+  --warning: #f59e0b;
+  --danger:  #f43f5e;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;min-height:100vh;overflow-x:hidden}
+#bgCanvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+.scan-line{position:fixed;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent 0%,rgba(168,85,247,0) 10%,rgba(168,85,247,0.7) 40%,rgba(96,165,250,0.7) 60%,rgba(168,85,247,0) 90%,transparent 100%);z-index:9999;pointer-events:none;animation:scanMove 7s linear infinite;box-shadow:0 0 12px rgba(168,85,247,0.5)}
+@keyframes scanMove{0%{top:-2px;opacity:0}3%{opacity:1}97%{opacity:1}100%{top:100vh;opacity:0}}
+.orb{position:fixed;border-radius:50%;filter:blur(100px);pointer-events:none;z-index:0}
+.orb1{width:600px;height:600px;background:rgba(109,40,217,0.12);top:-200px;left:-150px;animation:orbDrift 12s ease-in-out infinite alternate}
+.orb2{width:500px;height:500px;background:rgba(37,99,235,0.10);bottom:-150px;right:-100px;animation:orbDrift 9s ease-in-out infinite alternate-reverse}
+.orb3{width:300px;height:300px;background:rgba(168,85,247,0.09);top:35%;left:55%;animation:orbDrift 15s ease-in-out infinite alternate}
+@keyframes orbDrift{from{transform:translate(0,0) scale(1)}to{transform:translate(40px,50px) scale(1.12)}}
+.corner-frame{position:fixed;pointer-events:none;z-index:2;width:60px;height:60px}
+.corner-frame.tl{top:16px;left:16px;border-top:2px solid rgba(168,85,247,0.5);border-left:2px solid rgba(168,85,247,0.5)}
+.corner-frame.tr{top:16px;right:16px;border-top:2px solid rgba(96,165,250,0.5);border-right:2px solid rgba(96,165,250,0.5)}
+.corner-frame.bl{bottom:16px;left:16px;border-bottom:2px solid rgba(96,165,250,0.5);border-left:2px solid rgba(96,165,250,0.5)}
+.corner-frame.br{bottom:16px;right:16px;border-bottom:2px solid rgba(168,85,247,0.5);border-right:2px solid rgba(168,85,247,0.5)}
+.container{max-width:900px;margin:0 auto;padding:2.5rem 1.2rem 5rem;position:relative;z-index:1}
+header{text-align:center;margin-bottom:3rem;animation:headerDrop 1s cubic-bezier(0.22,1,0.36,1) both;padding-top:0.5rem}
+@keyframes headerDrop{from{opacity:0;transform:translateY(-30px)}to{opacity:1;transform:translateY(0)}}
+.shield-wrap{position:relative;display:inline-block;margin-bottom:2rem;width:180px;height:180px;display:flex;align-items:center;justify-content:center;margin:0 auto 2rem}
+.shield-emoji{font-size:4.5rem;line-height:1;display:block;position:relative;z-index:2;filter:drop-shadow(0 0 18px rgba(168,85,247,0.9)) drop-shadow(0 0 40px rgba(96,165,250,0.6));animation:shieldBreath 3s ease-in-out infinite}
+@keyframes shieldBreath{0%,100%{filter:drop-shadow(0 0 18px rgba(168,85,247,0.9)) drop-shadow(0 0 40px rgba(96,165,250,0.5));transform:scale(1)}50%{filter:drop-shadow(0 0 30px rgba(168,85,247,1)) drop-shadow(0 0 70px rgba(96,165,250,0.8));transform:scale(1.04)}}
+.ring{position:absolute;border-radius:50%;top:50%;left:50%;transform:translate(-50%,-50%)}
+.ring1{width:100px;height:100px;border:1.5px solid rgba(168,85,247,0.5);animation:spin 6s linear infinite}
+.ring1::after{content:'';position:absolute;top:-5px;left:50%;width:10px;height:10px;border-radius:50%;background:var(--neon);box-shadow:0 0 14px var(--neon);transform:translateX(-50%)}
+.ring2{width:130px;height:130px;border:1px dashed rgba(96,165,250,0.3);animation:spin 10s linear infinite reverse}
+.ring3{width:168px;height:168px;border:1px solid rgba(109,40,217,0.2);animation:spin 18s linear infinite}
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.sys-badge{display:inline-flex;align-items:center;gap:0.5rem;background:rgba(109,40,217,0.15);border:1px solid rgba(168,85,247,0.4);color:var(--neon);font-family:'Share Tech Mono',monospace;font-size:0.68rem;letter-spacing:0.2em;padding:0.35rem 1rem;border-radius:4px;margin-bottom:1.3rem;box-shadow:0 0 20px rgba(168,85,247,0.2),inset 0 0 20px rgba(168,85,247,0.05);text-transform:uppercase}
+.blink-dot{color:var(--cyan);animation:blink 1.2s step-end infinite}
+@keyframes blink{50%{opacity:0}}
+h1{font-family:'Orbitron',monospace;font-size:clamp(1.7rem,4.5vw,2.8rem);font-weight:900;line-height:1.15;background:linear-gradient(135deg,#ffffff 0%,#d8b4fe 30%,#818cf8 60%,#60a5fa 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:0.7rem;animation:glitch 8s infinite}
+@keyframes glitch{0%,88%,100%{clip-path:none;transform:none}89%{clip-path:inset(15% 0 75% 0);transform:translate(-4px,0) skewX(-2deg)}90%{clip-path:inset(55% 0 25% 0);transform:translate(4px,0) skewX(2deg)}91%{clip-path:none;transform:none}}
+header p{color:var(--muted);font-size:0.85rem;font-family:'Share Tech Mono',monospace;letter-spacing:0.1em}
+.progress-wrap{background:var(--surface);border:1px solid var(--borderhi);border-radius:8px;padding:1.1rem 1.4rem;margin-bottom:2rem;display:flex;align-items:center;gap:1.2rem;box-shadow:0 0 30px rgba(109,40,217,0.2),inset 0 1px 0 rgba(255,255,255,0.04);animation:fadeUp 0.6s 0.15s ease both;position:relative;overflow:hidden}
+.progress-wrap::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(109,40,217,0.07),transparent 70%)}
+.progress-bar-bg{flex:1;height:6px;background:rgba(255,255,255,0.04);border-radius:999px;overflow:hidden;border:1px solid rgba(168,85,247,0.15)}
+.progress-bar-fill{height:100%;background:linear-gradient(90deg,var(--v1),var(--accent),var(--blue),var(--cyan));background-size:200% 100%;border-radius:999px;transition:width 0.5s cubic-bezier(0.34,1.56,0.64,1);width:0%;animation:barShimmer 2.5s linear infinite;box-shadow:0 0 10px rgba(168,85,247,0.6)}
+@keyframes barShimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+.progress-label{font-family:'Orbitron',monospace;font-size:0.85rem;color:var(--neon);white-space:nowrap;text-shadow:0 0 10px rgba(192,132,252,0.7)}
+.score-display{font-family:'Share Tech Mono',monospace;font-size:0.75rem;color:var(--muted);white-space:nowrap}
+.section{margin-bottom:1.2rem;background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;animation:fadeUp 0.5s ease both;transition:border-color 0.3s,box-shadow 0.3s}
+.section:hover{border-color:rgba(109,40,217,0.4);box-shadow:0 0 25px rgba(109,40,217,0.1)}
+.section-header{display:flex;align-items:center;gap:0.9rem;padding:1rem 1.3rem;cursor:pointer;user-select:none;border-bottom:1px solid transparent;transition:background 0.2s;position:relative}
+.section-header::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:0 2px 2px 0;background:linear-gradient(180deg,var(--accent),var(--blue));opacity:0;transition:opacity 0.3s}
+.section-header:hover::before,.section-header.open::before{opacity:1}
+.section-header:hover{background:rgba(255,255,255,0.02)}
+.section-header.open{border-bottom-color:var(--border)}
+.section-icon{font-size:1.3rem;width:2.4rem;height:2.4rem;display:grid;place-items:center;border-radius:8px;flex-shrink:0}
+.section-title{flex:1}
+.section-title h2{font-family:'Orbitron',monospace;font-size:0.78rem;font-weight:700;letter-spacing:0.08em;color:var(--text)}
+.section-title span{font-family:'Share Tech Mono',monospace;font-size:0.66rem;color:var(--muted);letter-spacing:0.06em}
+.section-meta{display:flex;align-items:center;gap:0.7rem}
+.section-count{font-family:'Share Tech Mono',monospace;font-size:0.72rem;color:var(--muted)}
+.chevron{color:var(--muted);transition:transform 0.35s;font-size:0.9rem}
+.chevron.open{transform:rotate(180deg)}
+.section-body{display:none}
+.section-body.open{display:block}
+.item{display:flex;align-items:flex-start;gap:0.9rem;padding:0.8rem 1.3rem;cursor:pointer;transition:background 0.15s;border-bottom:1px solid rgba(255,255,255,0.025);position:relative}
+.item:last-child{border-bottom:none}
+.item:hover{background:rgba(109,40,217,0.06)}
+.item.checked{opacity:0.5}
+.checkbox{width:20px;height:20px;border:1.5px solid var(--borderhi);border-radius:4px;flex-shrink:0;margin-top:0.1rem;display:grid;place-items:center;transition:all 0.25s;background:rgba(255,255,255,0.02)}
+.item.checked .checkbox{background:linear-gradient(135deg,var(--v2),var(--cyan));border-color:var(--cyan);box-shadow:0 0 10px rgba(34,211,238,0.5)}
+.checkmark{opacity:0;color:white;font-size:0.75rem;font-weight:700;transition:opacity 0.2s}
+.item.checked .checkmark{opacity:1}
+.item-content{flex:1}
+.item-text{font-size:0.9rem;line-height:1.5;font-weight:600;transition:color 0.2s;color:var(--text)}
+.item.checked .item-text{color:var(--muted);text-decoration:line-through}
+.item-desc{font-family:'Share Tech Mono',monospace;font-size:0.68rem;color:var(--muted);margin-top:0.25rem;line-height:1.5}
+.priority{font-family:'Orbitron',monospace;font-size:0.58rem;letter-spacing:0.05em;padding:0.15rem 0.5rem;border-radius:3px;flex-shrink:0;margin-top:0.15rem}
+.p-kritis{background:rgba(244,63,94,0.15);color:#fb7185;border:1px solid rgba(244,63,94,0.4)}
+.p-tinggi{background:rgba(245,158,11,0.12);color:#fcd34d;border:1px solid rgba(245,158,11,0.35)}
+.p-sedang{background:rgba(96,165,250,0.1);color:var(--blue);border:1px solid rgba(96,165,250,0.3)}
+.pw-section{background:var(--surface);border:1px solid var(--borderhi);border-radius:10px;padding:1.4rem;margin-bottom:1.8rem;animation:fadeUp 0.6s 0.1s ease both;position:relative;overflow:hidden;box-shadow:0 0 40px rgba(109,40,217,0.15)}
+.pw-section::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(109,40,217,0.07) 0%,rgba(37,99,235,0.04) 50%,transparent 100%);pointer-events:none}
+.pw-section::after{content:'PASSWORD ANALYZER';position:absolute;top:0.8rem;right:1rem;font-family:'Share Tech Mono',monospace;font-size:0.6rem;color:rgba(168,85,247,0.25);letter-spacing:0.15em}
+.pw-header{display:flex;align-items:center;gap:0.7rem;margin-bottom:1.2rem}
+.pw-header .icon{font-size:1.3rem}
+.pw-header h2{font-family:'Orbitron',monospace;font-size:0.82rem;font-weight:700;letter-spacing:0.1em;color:var(--text)}
+.pw-header span{font-family:'Share Tech Mono',monospace;font-size:0.65rem;color:var(--cyan);letter-spacing:0.12em;margin-left:auto;animation:blink 2s step-end infinite}
+.pw-input-wrap{display:flex;align-items:center;gap:0.6rem;background:rgba(0,0,0,0.4);border:1px solid var(--borderhi);border-radius:6px;padding:0.65rem 1rem;margin-bottom:0.9rem;transition:border-color 0.2s,box-shadow 0.2s}
+.pw-input-wrap:focus-within{border-color:var(--accent);box-shadow:0 0 20px rgba(168,85,247,0.25)}
+.pw-input-wrap input{flex:1;background:transparent;border:none;outline:none;color:var(--cyan);font-family:'Share Tech Mono',monospace;font-size:1rem;letter-spacing:0.12em}
+.pw-input-wrap input::placeholder{color:var(--muted);font-size:0.8rem;letter-spacing:0.06em}
+.pw-toggle{background:none;border:none;color:var(--muted);cursor:pointer;font-size:1.1rem;line-height:1;transition:color 0.2s;padding:0}
+.pw-toggle:hover{color:var(--neon)}
+.strength-bars{display:flex;gap:5px;margin-bottom:0.7rem}
+.strength-bar{flex:1;height:4px;border-radius:999px;background:rgba(255,255,255,0.05);transition:background 0.4s,box-shadow 0.4s}
+.strength-bar.lit-1{background:#f43f5e;box-shadow:0 0 8px rgba(244,63,94,0.6)}
+.strength-bar.lit-2{background:#fb923c;box-shadow:0 0 8px rgba(251,146,60,0.6)}
+.strength-bar.lit-3{background:#f59e0b;box-shadow:0 0 8px rgba(245,158,11,0.6)}
+.strength-bar.lit-4{background:#84cc16;box-shadow:0 0 8px rgba(132,204,22,0.6)}
+.strength-bar.lit-5{background:linear-gradient(90deg,var(--accent),var(--cyan));box-shadow:0 0 12px rgba(34,211,238,0.7)}
+.strength-label{font-family:'Orbitron',monospace;font-size:0.72rem;font-weight:700;letter-spacing:0.08em;margin-bottom:1rem}
+.sl-empty{color:var(--muted)}
+.sl-1,.sl-2{color:#fb7185;text-shadow:0 0 10px rgba(244,63,94,0.5)}
+.sl-3{color:#fcd34d;text-shadow:0 0 10px rgba(245,158,11,0.5)}
+.sl-4{color:#bef264;text-shadow:0 0 10px rgba(132,204,22,0.5)}
+.sl-5{color:var(--cyan);text-shadow:0 0 12px rgba(34,211,238,0.7)}
+.criteria-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.45rem;margin-bottom:0.9rem}
+.crit{display:flex;align-items:flex-start;gap:0.45rem;font-family:'Share Tech Mono',monospace;font-size:0.68rem;color:var(--muted);line-height:1.4;transition:color 0.25s}
+.crit .dot{width:13px;height:13px;border-radius:3px;border:1.5px solid var(--border);flex-shrink:0;margin-top:0.05rem;display:grid;place-items:center;font-size:0.5rem;color:transparent;transition:all 0.25s}
+.crit.pass{color:var(--text)}
+.crit.pass .dot{background:linear-gradient(135deg,var(--v2),var(--cyan));border-color:var(--cyan);color:white;box-shadow:0 0 8px rgba(34,211,238,0.5)}
+.pw-warnings{display:flex;flex-direction:column;gap:0.4rem}
+.pw-warn{display:flex;align-items:center;gap:0.5rem;background:rgba(244,63,94,0.08);border:1px solid rgba(244,63,94,0.25);border-left:3px solid #f43f5e;border-radius:5px;padding:0.45rem 0.75rem;font-family:'Share Tech Mono',monospace;font-size:0.68rem;color:#fca5a5;animation:fadeUp 0.2s ease}
+.pw-tip{display:flex;align-items:center;gap:0.5rem;background:rgba(34,211,238,0.07);border:1px solid rgba(34,211,238,0.25);border-left:3px solid var(--cyan);border-radius:5px;padding:0.45rem 0.75rem;font-family:'Share Tech Mono',monospace;font-size:0.68rem;color:#a5f3fc;margin-top:0.3rem}
+.status-card{background:var(--surface);border:1px solid var(--borderhi);border-radius:10px;padding:1.8rem;text-align:center;margin-top:2rem;animation:fadeUp 0.5s 0.4s ease both;position:relative;overflow:hidden;box-shadow:0 0 50px rgba(109,40,217,0.1)}
+.status-card::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(168,85,247,0.08),transparent 70%)}
+.status-emoji{font-size:3rem;margin-bottom:0.6rem;display:block}
+.status-title{font-family:'Orbitron',monospace;font-size:1rem;font-weight:700;letter-spacing:0.1em;margin-bottom:0.4rem;color:var(--text)}
+.status-desc{font-family:'Share Tech Mono',monospace;font-size:0.73rem;color:var(--muted);line-height:1.5}
+.reset-btn{margin-top:1.3rem;background:rgba(109,40,217,0.12);border:1px solid rgba(168,85,247,0.3);color:var(--neon);font-family:'Orbitron',monospace;font-size:0.65rem;letter-spacing:0.1em;padding:0.55rem 1.4rem;border-radius:5px;cursor:pointer;transition:all 0.25s;text-transform:uppercase}
+.reset-btn:hover{background:rgba(109,40,217,0.25);box-shadow:0 0 20px rgba(168,85,247,0.3)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+<div class="scan-line"></div>
+<div class="corner-frame tl"></div>
+<div class="corner-frame tr"></div>
+<div class="corner-frame bl"></div>
+<div class="corner-frame br"></div>
+<canvas id="bgCanvas"></canvas>
+
+<div class="container">
+  <header>
+    <div class="shield-wrap">
+      <span class="shield-emoji">🛡️</span>
+      <div class="ring ring1"></div>
+      <div class="ring ring2"></div>
+      <div class="ring ring3"></div>
+    </div>
+    <div style="margin-bottom:1.2rem;">
+      <div class="sys-badge"><span class="blink-dot">●</span> CYBERSHIELD PROTOCOL v2.0 <span class="blink-dot">●</span></div>
+    </div>
+    <h1>Keamanan Data<br>&amp; Privasi</h1>
+    <p>// sistem analisis keamanan — centang item untuk memulai verifikasi</p>
+  </header>
+
+  <div class="progress-wrap">
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressBar"></div></div>
+    <div class="progress-label" id="progressPct">0%</div>
+    <div class="score-display" id="scoreDisplay">0 / 0</div>
+  </div>
+
+  <div class="pw-section">
+    <div class="pw-header">
+      <span class="icon">🔍</span>
+      <h2>Analisis Kekuatan Password</h2>
+      <span>[ LIVE SCAN ]</span>
+    </div>
+    <div class="pw-input-wrap">
+      <input type="password" id="pwInput" placeholder="masukkan password untuk dianalisis..." autocomplete="off" oninput="analyzePassword(this.value)">
+      <button class="pw-toggle" id="pwToggle" onclick="togglePwVisibility()">👁</button>
+    </div>
+    <div class="strength-bars">
+      <div class="strength-bar" id="bar0"></div>
+      <div class="strength-bar" id="bar1"></div>
+      <div class="strength-bar" id="bar2"></div>
+      <div class="strength-bar" id="bar3"></div>
+      <div class="strength-bar" id="bar4"></div>
+    </div>
+    <div class="strength-label sl-empty" id="strengthLabel">_ menunggu input...</div>
+    <div class="criteria-grid" id="criteriaGrid"></div>
+    <div class="pw-warnings" id="pwWarnings"></div>
+  </div>
+
+  <div id="checklistRoot"></div>
+
+  <div class="status-card">
+    <span class="status-emoji" id="statusEmoji">🔓</span>
+    <div class="status-title" id="statusTitle">SISTEM BELUM DIVERIFIKASI</div>
+    <div class="status-desc" id="statusDesc">Mulai centang item di atas untuk menilai tingkat keamanan sistem Anda.</div>
+    <button class="reset-btn" onclick="resetAll()">&#x21BA; Reset Protokol</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const canvas=document.getElementById('bgCanvas');
+  const ctx=canvas.getContext('2d');
+  let W,H,cols,drops,hexes,particles;
+  function resize(){
+    W=canvas.width=window.innerWidth;
+    H=canvas.height=window.innerHeight;
+    const fs=13;
+    cols=Math.floor(W/fs);
+    drops=Array.from({length:cols},()=>Math.random()*-H/fs);
+    hexes=[];
+    for(let x=0;x<W;x+=80)for(let y=0;y<H;y+=80)
+      hexes.push({x:x+(Math.random()-0.5)*20,y:y+(Math.random()-0.5)*20});
+    particles=Array.from({length:60},createParticle);
+  }
+  function createParticle(){
+    return{x:Math.random()*W||100,y:Math.random()*H||100,vx:(Math.random()-0.5)*0.4,vy:(Math.random()-0.5)*0.4,r:Math.random()*2+0.5,life:Math.random(),color:Math.random()>0.5?[168,85,247]:[96,165,250]};
+  }
+  const CHARS='01アイウエオABCDEF</>{}[];#@$%';
+  let frame=0;
+  function draw(){
+    frame++;
+    ctx.fillStyle='rgba(3,1,13,0.18)';
+    ctx.fillRect(0,0,W,H);
+    ctx.lineWidth=0.4;
+    for(let i=0;i<hexes.length;i++){
+      for(let j=i+1;j<hexes.length;j++){
+        const dx=hexes[i].x-hexes[j].x,dy=hexes[i].y-hexes[j].y,d=Math.sqrt(dx*dx+dy*dy);
+        if(d<100){
+          ctx.strokeStyle=`rgba(109,40,217,${(1-d/100)*0.07})`;
+          ctx.beginPath();ctx.moveTo(hexes[i].x,hexes[i].y);ctx.lineTo(hexes[j].x,hexes[j].y);ctx.stroke();
+        }
+      }
+      ctx.fillStyle=`rgba(168,85,247,${0.04+0.04*Math.sin(frame*0.02+i)})`;
+      ctx.beginPath();ctx.arc(hexes[i].x,hexes[i].y,1,0,Math.PI*2);ctx.fill();
+    }
+    const fs=13;
+    for(let i=0;i<cols;i++){
+      if(Math.random()>0.975){
+        ctx.font=`${fs}px 'Share Tech Mono',monospace`;
+        ctx.fillStyle='rgba(192,132,252,0.7)';
+        ctx.fillText(CHARS[Math.floor(Math.random()*CHARS.length)],i*fs,drops[i]*fs);
+        for(let k=1;k<=6;k++){
+          const ty=(drops[i]-k)*fs;
+          if(ty>0){ctx.fillStyle=`rgba(109,40,217,${Math.max(0,(0.5-k*0.07)*0.5)})`;ctx.fillText(CHARS[Math.floor(Math.random()*CHARS.length)],i*fs,ty);}
+        }
+        drops[i]++;
+        if(drops[i]*fs>H&&Math.random()>0.97)drops[i]=0;
+      }
+    }
+    particles.forEach((p,idx)=>{
+      p.x+=p.vx;p.y+=p.vy;p.life+=0.003;
+      if(p.x<0||p.x>W||p.y<0||p.y>H)particles[idx]=createParticle();
+      const alpha=0.3*Math.sin(p.life*Math.PI);
+      ctx.fillStyle=`rgba(${p.color.join(',')},${alpha})`;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize',resize);
+  resize();draw();
+})();
+
+const sections=[
+  {icon:"🔑",color:"#7c3aed",title:"MANAJEMEN KATA SANDI",sub:"PASSWORD & AUTHENTICATION",items:[
+    {text:"Gunakan kata sandi unik untuk setiap akun",desc:"Jangan pernah memakai ulang kata sandi yang sama di platform berbeda.",priority:"kritis"},
+    {text:"Aktifkan autentikasi dua faktor (2FA) di semua akun penting",desc:"Gunakan aplikasi authenticator (bukan SMS) jika memungkinkan.",priority:"kritis"},
+    {text:"Gunakan password manager terpercaya",desc:"Contoh: Bitwarden, 1Password, atau KeePass.",priority:"tinggi"},
+    {text:"Kata sandi minimal 12 karakter dengan kombinasi huruf, angka, simbol",desc:"Hindari kata yang mudah ditebak seperti nama atau tanggal lahir.",priority:"tinggi"},
+    {text:"Ganti kata sandi secara berkala (minimal 6 bulan sekali)",desc:"Prioritaskan akun email, perbankan, dan media sosial utama.",priority:"sedang"},
+  ]},
+  {icon:"📱",color:"#2563eb",title:"KEAMANAN PERANGKAT",sub:"DEVICE & ENDPOINT SECURITY",items:[
+    {text:"Aktifkan enkripsi penuh pada perangkat (disk encryption)",desc:"Windows: BitLocker | macOS: FileVault | Android/iOS: aktif secara default.",priority:"kritis"},
+    {text:"Selalu update sistem operasi dan aplikasi ke versi terbaru",desc:"Pembaruan sering memuat patch keamanan penting.",priority:"tinggi"},
+    {text:"Pasang antivirus/antimalware dan aktifkan firewall",desc:"Lakukan scan rutin minimal seminggu sekali.",priority:"tinggi"},
+    {text:"Kunci perangkat secara otomatis setelah tidak aktif",desc:"Atur screen lock dalam 2-5 menit.",priority:"sedang"},
+    {text:"Nonaktifkan port USB atau Bluetooth jika tidak digunakan",desc:"Mengurangi risiko serangan fisik atau perangkat tidak dikenal.",priority:"sedang"},
+  ]},
+  {icon:"🌐",color:"#0ea5e9",title:"KEAMANAN JARINGAN",sub:"NETWORK & CONNECTION",items:[
+    {text:"Hindari Wi-Fi publik untuk aktivitas sensitif",desc:"Jika terpaksa, gunakan VPN yang terpercaya.",priority:"kritis"},
+    {text:"Ganti password default router dan aktifkan enkripsi WPA3/WPA2",desc:"Juga ubah nama SSID default agar tidak teridentifikasi.",priority:"tinggi"},
+    {text:"Gunakan DNS aman seperti Cloudflare (1.1.1.1) atau Google (8.8.8.8)",desc:"Melindungi dari DNS spoofing dan pemantauan ISP.",priority:"sedang"},
+    {text:"Pisahkan jaringan untuk perangkat IoT dari perangkat kerja utama",desc:"Gunakan VLAN atau guest network terpisah.",priority:"sedang"},
+  ]},
+  {icon:"💾",color:"#4f46e5",title:"PERLINDUNGAN DATA",sub:"DATA & BACKUP PROTOCOL",items:[
+    {text:"Backup data penting secara rutin dengan aturan 3-2-1",desc:"3 salinan, 2 media berbeda, 1 di lokasi terpisah (cloud).",priority:"kritis"},
+    {text:"Enkripsi file sensitif sebelum menyimpan atau mengirim",desc:"Gunakan tools seperti VeraCrypt atau fitur enkripsi ZIP.",priority:"tinggi"},
+    {text:"Hapus data secara permanen dari perangkat yang tidak lagi digunakan",desc:"Gunakan secure wipe, bukan sekadar 'delete'.",priority:"tinggi"},
+    {text:"Batasi izin aplikasi — hanya izinkan akses yang benar-benar diperlukan",desc:"Periksa izin kamera, mikrofon, lokasi secara berkala.",priority:"sedang"},
+    {text:"Tinjau dan hapus akun lama yang tidak digunakan",desc:"Akun tidak aktif tetap bisa menjadi celah keamanan.",priority:"sedang"},
+  ]},
+  {icon:"🧠",color:"#6d28d9",title:"KEAMANAN PERILAKU",sub:"AWARENESS & CYBER HYGIENE",items:[
+    {text:"Waspadai email phishing — jangan klik tautan mencurigakan",desc:"Verifikasi pengirim dan hover link sebelum diklik.",priority:"kritis"},
+    {text:"Jangan bagikan informasi sensitif melalui chat atau email biasa",desc:"Gunakan saluran terenkripsi seperti Signal atau ProtonMail.",priority:"kritis"},
+    {text:"Verifikasi identitas sebelum membagikan data ke pihak ketiga",desc:"Terapkan prinsip 'zero trust' — jangan percaya tanpa verifikasi.",priority:"tinggi"},
+    {text:"Lakukan pelatihan keamanan siber secara berkala",desc:"Minimal setahun sekali, terutama untuk tim atau organisasi.",priority:"sedang"},
+  ]},
+];
+
+const statusLevels=[
+  {min:0, max:0,   emoji:"🔓",title:"SISTEM BELUM DIVERIFIKASI",      desc:"Mulai centang item di atas untuk menilai tingkat keamanan sistem Anda."},
+  {min:1, max:30,  emoji:"⚠️",title:"STATUS: KRITIS — SANGAT RENTAN",  desc:"Sistem Anda memiliki celah besar. Segera tangani item berlabel KRITIS."},
+  {min:31,max:60,  emoji:"🛡️",title:"STATUS: WASPADA — CUKUP AMAN",   desc:"Fondasi sudah ada. Lanjutkan menutup celah yang tersisa."},
+  {min:61,max:85,  emoji:"🔒",title:"STATUS: AMAN — TERLINDUNGI",      desc:"Bagus! Anda sudah menerapkan sebagian besar praktik terbaik."},
+  {min:86,max:100, emoji:"🏆",title:"STATUS: MAXIMUM SECURITY",        desc:"SISTEM TERLINDUNGI PENUH. Anda mengikuti standar keamanan tertinggi."},
+];
+
+let state={},totalItems=0;
+
+function buildChecklist(){
+  const root=document.getElementById('checklistRoot');
+  sections.forEach((sec,si)=>{
+    totalItems+=sec.items.length;
+    const el=document.createElement('div');el.className='section';el.style.animationDelay=(0.18+si*0.08)+'s';
+    const header=document.createElement('div');header.className='section-header open';
+    header.innerHTML=`<div class="section-icon" style="background:${sec.color}22;">${sec.icon}</div>
+      <div class="section-title"><h2>${sec.title}</h2><span>${sec.sub}</span></div>
+      <div class="section-meta"><span class="section-count" id="cnt-${si}">0/${sec.items.length}</span><span class="chevron open" id="chev-${si}">&#9662;</span></div>`;
+    header.onclick=()=>{
+      const body=document.getElementById(`body-${si}`);
+      const open=body.classList.toggle('open');
+      document.getElementById(`chev-${si}`).classList.toggle('open',open);
+      header.classList.toggle('open',open);
+    };
+    const body=document.createElement('div');body.className='section-body open';body.id=`body-${si}`;
+    sec.items.forEach((item,ii)=>{
+      const key=`${si}-${ii}`;state[key]=false;
+      const div=document.createElement('div');div.className='item';
+      div.innerHTML=`<div class="checkbox"><span class="checkmark">&#10003;</span></div>
+        <div class="item-content"><div class="item-text">${item.text}</div><div class="item-desc">${item.desc}</div></div>
+        <span class="priority p-${item.priority}">${item.priority.toUpperCase()}</span>`;
+      div.onclick=()=>{
+        state[key]=!state[key];div.classList.toggle('checked',state[key]);
+        let done=0;sec.items.forEach((_,i)=>{if(state[`${si}-${i}`])done++;});
+        document.getElementById(`cnt-${si}`).textContent=`${done}/${sec.items.length}`;
+        updateProgress();
+      };
+      body.appendChild(div);
+    });
+    el.appendChild(header);el.appendChild(body);root.appendChild(el);
+  });
+  updateProgress();
+}
+
+function updateProgress(){
+  const done=Object.values(state).filter(Boolean).length;
+  const pct=totalItems?Math.round(done/totalItems*100):0;
+  document.getElementById('progressBar').style.width=pct+'%';
+  document.getElementById('progressPct').textContent=pct+'%';
+  document.getElementById('scoreDisplay').textContent=`${done} / ${totalItems}`;
+  const lvl=statusLevels.slice().reverse().find(l=>pct>=l.min)||statusLevels[0];
+  document.getElementById('statusEmoji').textContent=lvl.emoji;
+  document.getElementById('statusTitle').textContent=lvl.title;
+  document.getElementById('statusDesc').textContent=lvl.desc;
+}
+
+function resetAll(){
+  Object.keys(state).forEach(k=>{state[k]=false;});
+  document.querySelectorAll('.item').forEach(el=>el.classList.remove('checked'));
+  sections.forEach((sec,si)=>{document.getElementById(`cnt-${si}`).textContent=`0/${sec.items.length}`;});
+  updateProgress();
+}
+
+buildChecklist();
+
+const COMMON_PASSWORDS=['password','123456','qwerty','admin','admin123','user123','letmein','welcome','monkey','dragon','master','pass','login','test','1234','password1','abc123','iloveyou','sunshine','princess','football','shadow','superman','michael','jessica','passw0rd','12345678','password123','admin1234'];
+
+const CRITERIA_DEF=[
+  {id:'len',label:'Min. 9 karakter'},
+  {id:'len12',label:'Min. 12 karakter (ideal)'},
+  {id:'upper',label:'Huruf kapital (A-Z)'},
+  {id:'lower',label:'Huruf kecil (a-z)'},
+  {id:'digit',label:'Angka (0-9)'},
+  {id:'symbol',label:'Simbol (!@#$%_-&*)'},
+];
+
+function buildCriteriaGrid(){
+  document.getElementById('criteriaGrid').innerHTML=CRITERIA_DEF.map(c=>
+    `<div class="crit" id="crit-${c.id}"><div class="dot">&#10003;</div><span>${c.label}</span></div>`
+  ).join('');
+}
+buildCriteriaGrid();
+
+function togglePwVisibility(){
+  const inp=document.getElementById('pwInput');
+  inp.type=inp.type==='password'?'text':'password';
+  document.getElementById('pwToggle').textContent=inp.type==='password'?'👁':'🙈';
+}
+
+function analyzePassword(pw){
+  if(!pw){resetPwUI();return;}
+  const checks={
+    len:pw.length>=9,len12:pw.length>=12,
+    upper:/[A-Z]/.test(pw),lower:/[a-z]/.test(pw),
+    digit:/[0-9]/.test(pw),symbol:/[^A-Za-z0-9]/.test(pw),
+  };
+  CRITERIA_DEF.forEach(c=>{
+    document.getElementById('crit-'+c.id).className='crit '+(checks[c.id]?'pass':'');
+  });
+  const warnings=[];const lc=pw.toLowerCase();
+  if(COMMON_PASSWORDS.some(p=>lc===p||lc.startsWith(p)))
+    warnings.push({icon:'☠️',text:'Password ini ada di daftar teratas yang paling sering diretas!'});
+  if(/^[a-zA-Z]{2,}\d{2,}$/.test(pw))
+    warnings.push({icon:'⚠️',text:'Pola Nama+Angka sangat umum & mudah ditebak (contoh: Budi123, Admin01)'});
+  if(/\d{2}[\/\-\.]\d{2}[\/\-\.]\d{2,4}/.test(pw)||(/\d{6,8}/.test(pw)&&/^[a-zA-Z]{0,6}\d{6,8}[a-zA-Z]{0,4}$/.test(pw)))
+    warnings.push({icon:'📅',text:'Terdeteksi pola tanggal lahir — data ini mudah ditemukan di media sosial!'});
+  const walks=['qwerty','asdfgh','zxcvbn','123456','654321','qazwsx','1qaz','2wsx','abcdef'];
+  if(walks.some(w=>lc.includes(w)))
+    warnings.push({icon:'⌨️',text:'Pola keyboard/urutan mudah ditebak (qwerty, asdf, 123456...)'});
+  if(/(.)\1{3,}/.test(pw))
+    warnings.push({icon:'🔁',text:'Karakter berulang (aaaa, 1111) sangat mudah ditebak.'});
+  if(/^[a-zA-Z]+$/.test(pw))
+    warnings.push({icon:'🔡',text:'Hanya huruf tanpa angka/simbol — rentan serangan dictionary.'});
+  if(/^[0-9]+$/.test(pw))
+    warnings.push({icon:'🔢',text:'Hanya angka — dapat diretas dalam hitungan menit.'});
+  if(pw.length<6) warnings.push({icon:'📏',text:'Terlalu pendek! Password < 6 karakter bisa diretas dalam detik.'});
+  else if(pw.length<9) warnings.push({icon:'📏',text:'Kurang dari 9 karakter — tingkatkan panjang untuk keamanan lebih baik.'});
+
+  let score=0;
+  if(checks.len)score++;if(checks.len12)score++;
+  if(checks.upper&&checks.lower)score++;if(checks.digit)score++;if(checks.symbol)score++;
+  score-=Math.min(4,warnings.length);
+  score=Math.min(5,Math.max(pw.length>0?1:0,score));
+
+  const barClass=['','lit-1','lit-2','lit-3','lit-4','lit-5'];
+  for(let i=0;i<5;i++)document.getElementById('bar'+i).className='strength-bar '+(i<score?barClass[score]:'');
+
+  const labels=['','☠️ SANGAT BERISIKO — Dapat Diretas dalam Detik','🔴 LEMAH — Mudah Ditebak / Dictionary Attack','🟡 SEDANG — Masih Bisa Diperkuat','🟢 KUAT — Sudah Cukup Aman','💜 SANGAT KUAT — Maximum Security'];
+  const lbl=document.getElementById('strengthLabel');
+  lbl.textContent=labels[score];
+  lbl.className='strength-label '+['sl-empty','sl-1','sl-2','sl-3','sl-4','sl-5'][score];
+
+  const warnEl=document.getElementById('pwWarnings');
+  warnEl.innerHTML=warnings.map(w=>`<div class="pw-warn">${w.icon} ${w.text}</div>`).join('');
+  if(score>=4&&warnings.length===0)
+    warnEl.innerHTML+=`<div class="pw-tip">✅ Bagus! Pastikan password ini unik dan tidak digunakan di akun lain.</div>`;
+}
+
+function resetPwUI(){
+  for(let i=0;i<5;i++)document.getElementById('bar'+i).className='strength-bar';
+  document.getElementById('strengthLabel').textContent='_ menunggu input...';
+  document.getElementById('strengthLabel').className='strength-label sl-empty';
+  document.getElementById('pwWarnings').innerHTML='';
+  buildCriteriaGrid();
+}
+</script>
+</body>
+</html>
